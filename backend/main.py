@@ -71,9 +71,11 @@ def home():
 
 @app.get("/health")
 def health():
+    """Service health check probe for uptime monitoring and container orchestration."""
     return {
         "status": "running",
-        "project": "AI Job Application Copilot"
+        "project": "AI Job Application Copilot",
+        "version": "2.0.0"
     }
 
 
