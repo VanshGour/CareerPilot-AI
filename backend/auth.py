@@ -22,12 +22,14 @@ security = HTTPBearer(auto_error=False)
 
 
 def hash_password(password: str) -> str:
+    """Hash a plaintext password using bcrypt with a 12-round salt."""
     salt = bcrypt.gensalt(rounds=12)
     hashed = bcrypt.hashpw(password.encode("utf-8"), salt)
     return hashed.decode("utf-8")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verify a plaintext password against a stored bcrypt hash."""
     try:
         return bcrypt.checkpw(
             plain_password.encode("utf-8"),
@@ -38,6 +40,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
+    """Create a signed HS256 JWT access token with an expiration claim."""
     to_encode = data.copy()
     if expires_delta:
         expire = datetime.now(timezone.utc) + expires_delta
@@ -50,6 +53,7 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
 
 
 def decode_token(token: str) -> Optional[dict]:
+    """Decode and validate a JWT access token, returning claims or None if invalid."""
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         return payload
