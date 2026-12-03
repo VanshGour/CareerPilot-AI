@@ -64,6 +64,8 @@ class AnalysisReport(Base):
 
 
 class JobApplication(Base):
+    """ORM model tracking a candidate's job application stages and interview dates."""
+
     __tablename__ = "job_applications"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -85,6 +87,8 @@ class JobApplication(Base):
 
 
 class InterviewSession(Base):
+    """ORM model storing AI mock interview questions, user responses, and STAR evaluations."""
+
     __tablename__ = "interview_sessions"
 
     id = Column(Integer, primary_key=True, index=True)
