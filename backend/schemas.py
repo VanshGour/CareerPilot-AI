@@ -5,17 +5,23 @@ from pydantic import BaseModel, Field
 
 # ---------------- USER SCHEMAS ---------------- #
 class UserSignup(BaseModel):
+    """Request payload for new candidate account registration."""
+
     email: str = Field(..., min_length=5, max_length=255)
     password: str = Field(..., min_length=6, max_length=128)
     full_name: str = Field(..., min_length=2, max_length=128)
 
 
 class UserLogin(BaseModel):
+    """Request payload for credential-based user authentication."""
+
     email: str
     password: str
 
 
 class UserOut(BaseModel):
+    """Public user profile representation excluding sensitive credentials."""
+
     id: int
     email: str
     full_name: str
@@ -26,6 +32,8 @@ class UserOut(BaseModel):
 
 
 class Token(BaseModel):
+    """JWT bearer token response paired with authenticated user details."""
+
     access_token: str
     token_type: str = "bearer"
     user: UserOut
