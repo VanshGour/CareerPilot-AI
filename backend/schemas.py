@@ -88,6 +88,8 @@ class AnalysisReportOut(BaseModel):
 
 # ---------------- JOB APPLICATION SCHEMAS ---------------- #
 class JobApplicationCreate(BaseModel):
+    """Request payload for creating a tracked job application entry."""
+
     company: str
     role: str
     status: Optional[str] = "Applied"
@@ -101,6 +103,8 @@ class JobApplicationCreate(BaseModel):
 
 
 class JobApplicationUpdate(BaseModel):
+    """Partial update payload for modifying a tracked job application."""
+
     company: Optional[str] = None
     role: Optional[str] = None
     status: Optional[str] = None
@@ -114,6 +118,8 @@ class JobApplicationUpdate(BaseModel):
 
 
 class JobApplicationOut(BaseModel):
+    """Serialized job application response including tracking timestamps."""
+
     id: int
     user_id: int
     company: str
