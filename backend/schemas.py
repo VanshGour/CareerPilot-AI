@@ -166,6 +166,8 @@ class InterviewSessionOut(BaseModel):
 
 
 class InterviewEvaluationRequest(BaseModel):
+    """Request payload for evaluating a candidate's mock interview response."""
+
     question: str
     user_answer: str
     topic: Optional[str] = None
@@ -174,6 +176,8 @@ class InterviewEvaluationRequest(BaseModel):
 
 
 class InterviewEvaluationResponse(BaseModel):
+    """Structured AI interview evaluation including score, feedback, and STAR critique."""
+
     score: float
     verdict: str
     feedback: str
@@ -185,12 +189,16 @@ class InterviewEvaluationResponse(BaseModel):
 
 # ---------------- MILESTONE 01: AI RESUME COACH ---------------- #
 class BulletCoachRequest(BaseModel):
+    """Request payload for rewriting a resume bullet point using the Google XYZ method."""
+
     bullet_text: str
     target_role: Optional[str] = None
     target_company: Optional[str] = None
 
 
 class RewrittenBullet(BaseModel):
+    """Single AI-rewritten bullet suggestion with action verb and metric rationale."""
+
     version_name: str
     text: str
     power_verb: str
@@ -199,6 +207,8 @@ class RewrittenBullet(BaseModel):
 
 
 class BulletCoachResponse(BaseModel):
+    """Response container holding rewritten bullet variations and coaching tips."""
+
     original: str
     suggestions: List[RewrittenBullet]
     general_tips: List[str]
@@ -206,6 +216,8 @@ class BulletCoachResponse(BaseModel):
 
 # ---------------- MILESTONE 02: ATS COMPATIBILITY CHECKER ---------------- #
 class ATSCheckResponse(BaseModel):
+    """Detailed ATS audit output covering formatting, keyword match, and action items."""
+
     ats_score: int
     grade: str
     formatting_score: int
