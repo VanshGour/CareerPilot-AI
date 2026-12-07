@@ -1,9 +1,13 @@
+"""Integration tests covering JWT authentication, job applications CRUD, and resume persistence."""
+
 from fastapi.testclient import TestClient
 from main import app
 
 client = TestClient(app)
 
+
 def test_full_auth_and_db_flow():
+    """Verify end-to-end signup, login, profile lookup, job application CRUD, and resume saving."""
     # 1. Signup
     signup_data = {
         "email": "candidate_test@example.com",
