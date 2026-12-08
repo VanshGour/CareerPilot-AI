@@ -14,6 +14,8 @@ from database import Base
 
 
 class User(Base):
+    """ORM model representing an authenticated candidate account and owned career records."""
+
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -30,6 +32,8 @@ class User(Base):
 
 
 class Resume(Base):
+    """ORM model storing uploaded PDF text and structured Resume Studio builder payloads."""
+
     __tablename__ = "resumes"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -46,6 +50,8 @@ class Resume(Base):
 
 
 class AnalysisReport(Base):
+    """ORM model persisting resume audit, ATS compliance, and skill-gap analysis results."""
+
     __tablename__ = "analysis_reports"
 
     id = Column(Integer, primary_key=True, index=True)
