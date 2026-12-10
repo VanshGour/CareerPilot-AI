@@ -1,9 +1,13 @@
+"""Integration tests for AI Resume Coach, ATS Compliance Checker, and Skill Gap Analyzer."""
+
 from fastapi.testclient import TestClient
 from main import app
 
 client = TestClient(app)
 
+
 def test_bullet_coach():
+    """Verify the /coach-bullet endpoint returns XYZ-formatted bullet rewrites."""
     payload = {
         "bullet_text": "Built a backend using Node.js and MongoDB and fixed bugs to make it faster.",
         "target_role": "Backend Engineer",
@@ -20,6 +24,7 @@ def test_bullet_coach():
     print("Bullet Coach Passed Successfully!\n")
 
 def test_ats_and_skill_gap():
+    """Verify PDF parsing and scoring across /ats-checker and /analyze-skill-gap endpoints."""
     import fitz, io
     # Create an in-memory PDF
     doc = fitz.open()
