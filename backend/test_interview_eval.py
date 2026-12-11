@@ -1,9 +1,13 @@
+"""Integration test verifying structured AI evaluation of technical interview answers."""
+
 from fastapi.testclient import TestClient
 from main import app
 
 client = TestClient(app)
 
+
 def test_evaluate_answer():
+    """Verify /evaluate-interview-answer returns score, verdict, feedback, and a model answer."""
     payload = {
         "question": "Explain how HashMap works in Java and how collisions are handled.",
         "user_answer": "HashMap stores key-value pairs using hashing. It computes the hash code of the key to find the bucket index. When collisions occur, it previously used a linked list, and in Java 8+ it converts the bucket into a balanced tree (Red-Black tree) once threshold is exceeded.",
