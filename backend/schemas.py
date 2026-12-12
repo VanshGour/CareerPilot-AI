@@ -234,6 +234,8 @@ class ATSCheckResponse(BaseModel):
 
 # ---------------- MILESTONE 07: SKILL GAP ANALYZER ---------------- #
 class SkillGapWeek(BaseModel):
+    """Weekly learning milestone within the generated skill-gap curriculum."""
+
     week_number: int
     theme: str
     topics: List[str]
@@ -242,6 +244,8 @@ class SkillGapWeek(BaseModel):
 
 
 class SkillGapResponse(BaseModel):
+    """Comprehensive skill-gap assessment and 4-week study roadmap response."""
+
     match_percentage: int
     matching_skills: List[str]
     critical_missing_skills: List[str]
