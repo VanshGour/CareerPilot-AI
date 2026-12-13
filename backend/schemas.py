@@ -41,6 +41,8 @@ class Token(BaseModel):
 
 # ---------------- RESUME SCHEMAS ---------------- #
 class ResumeCreate(BaseModel):
+    """Request payload for saving a parsed PDF resume or Resume Studio draft."""
+
     title: Optional[str] = "My Resume"
     file_name: Optional[str] = None
     raw_text: Optional[str] = None
@@ -48,6 +50,8 @@ class ResumeCreate(BaseModel):
 
 
 class ResumeOut(BaseModel):
+    """Serialized resume record returned to authenticated users."""
+
     id: int
     user_id: Optional[int]
     title: str
@@ -62,6 +66,8 @@ class ResumeOut(BaseModel):
 
 # ---------------- ANALYSIS REPORT SCHEMAS ---------------- #
 class AnalysisReportCreate(BaseModel):
+    """Payload for persisting resume diagnostic, ATS, or skill-gap results."""
+
     resume_id: Optional[int] = None
     report_type: str = "resume_analysis"
     target_job_title: Optional[str] = None
@@ -72,6 +78,8 @@ class AnalysisReportCreate(BaseModel):
 
 
 class AnalysisReportOut(BaseModel):
+    """Serialized analysis report history record."""
+
     id: int
     user_id: Optional[int]
     resume_id: Optional[int]
