@@ -65,6 +65,7 @@ def get_current_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
     db: Session = Depends(get_db)
 ) -> User:
+    """FastAPI dependency requiring a valid JWT bearer token and returning the User."""
     if not credentials or not credentials.credentials:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -104,6 +105,7 @@ def get_optional_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
     db: Session = Depends(get_db)
 ) -> Optional[User]:
+    """FastAPI dependency returning the authenticated User if a valid JWT is provided, else None."""
     if not credentials or not credentials.credentials:
         return None
 
