@@ -149,6 +149,8 @@ class JobApplicationOut(BaseModel):
 
 # ---------------- INTERVIEW SESSION SCHEMAS ---------------- #
 class InterviewSessionCreate(BaseModel):
+    """Request payload for storing a completed AI mock interview session."""
+
     job_title: str
     job_description: Optional[str] = None
     questions_json: Optional[str] = None
@@ -158,6 +160,8 @@ class InterviewSessionCreate(BaseModel):
 
 
 class InterviewSessionOut(BaseModel):
+    """Serialized mock interview session history record."""
+
     id: int
     user_id: int
     job_title: str
