@@ -85,6 +85,7 @@ def health():
 
 @app.post("/auth/signup", response_model=schemas.Token, status_code=status.HTTP_201_CREATED)
 def signup(user_in: schemas.UserSignup, db: Session = Depends(get_db)):
+    """Register a new candidate account, hash credentials with bcrypt, and issue a JWT."""
     # Check if user already exists
     existing = db.query(models.User).filter(models.User.email == user_in.email.lower().strip()).first()
     if existing:
@@ -116,6 +117,7 @@ def signup(user_in: schemas.UserSignup, db: Session = Depends(get_db)):
 
 @app.post("/auth/login", response_model=schemas.Token)
 def login(user_in: schemas.UserLogin, db: Session = Depends(get_db)):
+    """Authenticate an existing user by email and password and return a JWT access token."""
     user = db.query(models.User).filter(models.User.email == user_in.email.lower().strip()).first()
     if not user or not auth.verify_password(user_in.password, user.hashed_password):
         raise HTTPException(
@@ -134,6 +136,7 @@ def login(user_in: schemas.UserLogin, db: Session = Depends(get_db)):
 
 @app.get("/auth/me", response_model=schemas.UserOut)
 def get_current_user_profile(current_user: models.User = Depends(auth.get_current_user)):
+    """Return the authenticated user's profile from the validated JWT bearer token."""
     return current_user
 
 
