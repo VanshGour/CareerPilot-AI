@@ -102,3 +102,21 @@ docker run -p 8000:8000 \
 8. [ ] Test **AI Mock Interview**: Answer a question and verify AI score and feedback.
 9. [ ] Test **Resume Builder**: Fill details, click "Save to Cloud", and download the PDF.
 
+---
+
+## 🤖 Automated CI/CD (GitHub Actions + `render.yaml`)
+
+Workflow file: `.github/workflows/ci-cd.yml`
+
+On every `push` or `pull_request` to `main`:
+1. **`backend-ci`**: Sets up Python 3.11, installs dependencies, runs `pytest test_api_auth.py`, and smoke-tests `/health`.
+2. **`frontend-ci`**: Sets up Node.js 22, runs `npm ci`, `npm run lint`, and `npm run build`.
+3. **`docker-ghcr`** *(on push to `main`)*: Builds and pushes `ghcr.io/vanshgour/careerpilot-ai/backend:latest`.
+4. **`deploy-cloud`** *(on push to `main`)*:
+   - Triggers Render deployment automatically if `RENDER_DEPLOY_HOOK_URL` is added to GitHub Repository Secrets.
+   - Deploys the frontend to Vercel automatically if `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` are added to GitHub Repository Secrets.
+
+### 1-Click Render Blueprint (`render.yaml`)
+- In Render Dashboard, choose **New +** -> **Blueprint**, select `VanshGour/CareerPilot-AI`, and provide your `GROQ_API_KEY` (`JWT_SECRET_KEY` and PostgreSQL `careerpilot-db` are provisioned automatically).
+
+
