@@ -1,5 +1,8 @@
 # CareerPilot AI 🚀
 
+[![CareerPilot AI CI/CD](https://github.com/VanshGour/CareerPilot-AI/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/VanshGour/CareerPilot-AI/actions/workflows/ci-cd.yml)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-000000?style=flat&logo=vercel&logoColor=white)](https://vansh-pilot.vercel.app)
+
 **An AI-powered Job Application Copilot that guides job seekers through every stage of their career journey.**
 
 CareerPilot AI is a full-stack platform featuring resume analysis, description rewriting, ATS compatibility audits, skill gap roadmapping, job application tracking, and interactive AI mock interviews.
@@ -35,7 +38,7 @@ CareerPilot AI is a full-stack platform featuring resume analysis, description r
 - **Backend**: Python 3.11, FastAPI, SQLAlchemy ORM, PyMuPDF, PyJWT, Bcrypt
 - **AI Engine**: Groq Cloud API (`openai/gpt-oss-20b`)
 - **Database**: SQLite (local) / PostgreSQL (production)
-- **Deployment**: Render / Railway (Backend) + Vercel / Netlify (Frontend) + Docker
+- **CI/CD & Deployment**: GitHub Actions (CI/CD + GHCR) · Render Blueprint (Backend) · Vercel (Frontend) · Docker
 
 ---
 
@@ -61,7 +64,10 @@ AI-Job-Copilot/
 │   ├── vercel.json              # Vercel deployment rewrite rules
 │   ├── package.json
 │   └── index.html
+├── .github/workflows/
+│   └── ci-cd.yml                # GitHub Actions CI/CD (tests, build, GHCR, deploy)
 ├── DEPLOYMENT.md                # Step-by-step live deployment instructions
+├── render.yaml                  # 1-click Render Blueprint (FastAPI + PostgreSQL)
 ├── .gitignore
 └── README.md
 ```
@@ -123,10 +129,11 @@ curl http://127.0.0.1:8000/health
 
 ## 🚀 Live Cloud Deployment
 
-Read **[DEPLOYMENT.md](DEPLOYMENT.md)** for instructions on deploying the backend to **Render / Railway** and frontend to **Vercel / Netlify**.
+- **Live Frontend:** [vansh-pilot.vercel.app](https://vansh-pilot.vercel.app)
+- Read **[DEPLOYMENT.md](DEPLOYMENT.md)** for instructions on GitHub Actions CI/CD, 1-click **Render Blueprint** (`render.yaml`) backend deployment, and **Vercel** frontend setup.
 
 ---
 
 ## 👨‍💻 Author
 
-**Vansh Gour** — [GitHub Profile](https://github.com/VanshGour) · [LinkedIn](https://linkedin.com/in/vansh-gour-3632b0292)
+**Vansh Gour** — [GitHub](https://github.com/VanshGour) · [LinkedIn](https://linkedin.com/in/vansh-gour-3632b0292) · [LeetCode](https://leetcode.com/u/Vansh_Gour/)
