@@ -150,6 +150,7 @@ def get_user_resumes(
     current_user: models.User = Depends(auth.get_current_user),
     db: Session = Depends(get_db)
 ):
+    """Return all saved resumes owned by the authenticated user in reverse chronological order."""
     return db.query(models.Resume).filter(models.Resume.user_id == current_user.id).order_by(models.Resume.created_at.desc()).all()
 
 
@@ -159,6 +160,7 @@ def save_resume(
     current_user: models.User = Depends(auth.get_current_user),
     db: Session = Depends(get_db)
 ):
+    """Persist a new resume draft or parsed PDF text record for the authenticated user."""
     new_resume = models.Resume(
         user_id=current_user.id,
         title=resume_in.title or "My Resume",
@@ -178,6 +180,7 @@ def delete_resume(
     current_user: models.User = Depends(auth.get_current_user),
     db: Session = Depends(get_db)
 ):
+    """Delete a saved resume owned by the authenticated user."""
     resume = db.query(models.Resume).filter(
         models.Resume.id == resume_id,
         models.Resume.user_id == current_user.id
@@ -195,6 +198,7 @@ def get_analysis_history(
     current_user: models.User = Depends(auth.get_current_user),
     db: Session = Depends(get_db)
 ):
+    """Return historical resume diagnostic, ATS check, and skill-gap reports for the user."""
     return db.query(models.AnalysisReport).filter(
         models.AnalysisReport.user_id == current_user.id
     ).order_by(models.AnalysisReport.created_at.desc()).all()
