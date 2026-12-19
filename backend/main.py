@@ -213,6 +213,7 @@ def get_applications(
     current_user: models.User = Depends(auth.get_current_user),
     db: Session = Depends(get_db)
 ):
+    """List all tracked job applications for the authenticated user, newest first."""
     return db.query(models.JobApplication).filter(
         models.JobApplication.user_id == current_user.id
     ).order_by(models.JobApplication.created_at.desc()).all()
@@ -224,6 +225,7 @@ def create_application(
     current_user: models.User = Depends(auth.get_current_user),
     db: Session = Depends(get_db)
 ):
+    """Create a new job application pipeline entry for the authenticated user."""
     new_app = models.JobApplication(
         user_id=current_user.id,
         company=app_in.company.strip(),
@@ -250,6 +252,7 @@ def update_application(
     current_user: models.User = Depends(auth.get_current_user),
     db: Session = Depends(get_db)
 ):
+    """Partially update fields such as pipeline status or interview date on a job application."""
     app_item = db.query(models.JobApplication).filter(
         models.JobApplication.id == app_id,
         models.JobApplication.user_id == current_user.id
@@ -272,6 +275,7 @@ def delete_application(
     current_user: models.User = Depends(auth.get_current_user),
     db: Session = Depends(get_db)
 ):
+    """Remove a tracked job application owned by the authenticated user."""
     app_item = db.query(models.JobApplication).filter(
         models.JobApplication.id == app_id,
         models.JobApplication.user_id == current_user.id
