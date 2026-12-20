@@ -294,6 +294,7 @@ def delete_application(
 
 # Extract text from uploaded PDF
 def extract_resume_text(pdf_bytes):
+    """Extract and concatenate readable text from an uploaded PDF byte payload via PyMuPDF."""
     try:
         document = fitz.open(
             stream=pdf_bytes,
@@ -328,6 +329,7 @@ def analyze_resume(
     db: Session = Depends(get_db),
     current_user: Optional[models.User] = Depends(auth.get_optional_user)
 ):
+    """Analyze an uploaded PDF resume against a target job description using Groq LLM inference."""
     # Check file type
     if not resume.filename or not resume.filename.lower().endswith(".pdf"):
         raise HTTPException(
