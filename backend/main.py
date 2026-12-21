@@ -62,6 +62,7 @@ app.add_middleware(
 
 @app.get("/")
 def home():
+    """Return basic API metadata and database connectivity status."""
     return {
         "message": "Welcome to AI Job Application Copilot API!",
         "version": "2.0.0",
@@ -762,6 +763,7 @@ def evaluate_interview_answer(
     current_user: Optional[models.User] = Depends(auth.get_optional_user),
     db: Session = Depends(get_db)
 ):
+    """Evaluate a candidate's mock interview response using Groq LLM and return STAR-structured feedback."""
     if not req.question.strip():
         raise HTTPException(status_code=400, detail="Interview question cannot be empty.")
     if not req.user_answer.strip():
@@ -878,6 +880,7 @@ Return ONLY valid JSON. Do not include markdown code blocks.
 
 @app.post("/coach-bullet", response_model=schemas.BulletCoachResponse)
 def coach_bullet(req: schemas.BulletCoachRequest):
+    """Rewrite a resume bullet point into three Google XYZ / STAR-framed variations via Groq LLM."""
     if not req.bullet_text.strip():
         raise HTTPException(status_code=400, detail="Bullet description cannot be empty.")
 
