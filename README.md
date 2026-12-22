@@ -1,9 +1,13 @@
 # CareerPilot AI 🚀
 
 [![CareerPilot AI CI/CD](https://github.com/VanshGour/CareerPilot-AI/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/VanshGour/CareerPilot-AI/actions/workflows/ci-cd.yml)
-[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-000000?style=flat&logo=vercel&logoColor=white)](https://vansh-pilot.vercel.app)
+[![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vansh-pilot.vercel.app)
+[![Swagger Docs](https://img.shields.io/badge/⚡_API_Docs-Swagger_UI-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)](https://careerpilot-backend.onrender.com/docs)
+[![Deploy to Render](https://img.shields.io/badge/Deploy_Backend_to-Render-46E3B7?style=for-the-badge&logo=render&logoColor=black)](https://render.com/deploy?repo=https://github.com/VanshGour/CareerPilot-AI)
 
 **An AI-powered Job Application Copilot that guides job seekers through every stage of their career journey.**
+
+> **⚡ Instant 1-Click Demo:** Open the **[Live App](https://vansh-pilot.vercel.app)** and click **`1-Click Demo Resume`** on the Dashboard to load a pre-built Software Engineer PDF and test ATS compliance, bullet rewriting, skill-gap roadmaps, and mock interviews immediately—no signup or file upload required.
 
 CareerPilot AI is a full-stack platform featuring resume analysis, description rewriting, ATS compatibility audits, skill gap roadmapping, job application tracking, and interactive AI mock interviews.
 

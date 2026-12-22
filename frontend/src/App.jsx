@@ -563,6 +563,49 @@ Notes: ${appItem.notes || ""}`;
     setError("");
   };
 
+  const handleLoadDemoResume = async () => {
+    try {
+      const { jsPDF } = await import("jspdf");
+      const doc = new jsPDF();
+      const lines = [
+        "VANSH GOUR",
+        "Software Engineer | vanshgour52@gmail.com | +91 9575251165 | github.com/VanshGour",
+        "",
+        "PROFESSIONAL SUMMARY",
+        "Final-year B.Tech Data Science student building high-throughput Java/Spring Boot services",
+        "and full-stack Python/FastAPI + React web applications with PostgreSQL, Redis, and Docker.",
+        "",
+        "TECHNICAL SKILLS",
+        "Languages: Java, Python, SQL, JavaScript, HTML/CSS",
+        "Backend & Databases: Spring Boot, FastAPI, REST APIs, JWT, PostgreSQL, Redis",
+        "Frontend & DevOps: React, Tailwind CSS, Docker, Git, GitHub, Postman, Maven",
+        "",
+        "PROJECTS",
+        "1. CareerPilot AI | Python, FastAPI, React, PostgreSQL, Docker, Groq LLM API",
+        "- Built full-stack AI career platform with ATS scoring, bullet coaching, and Kanban tracker.",
+        "- Enforced Groq JSON mode with retries and block-sorted multi-column PDF parsing via PyMuPDF.",
+        "2. Distributed URL Shortener | Java, Spring Boot, Redis, PostgreSQL, Docker, JUnit",
+        "- Implemented Redis Cache-Aside reducing p95 latency by 85%+ and Lua IP rate limiting.",
+        "",
+        "EDUCATION",
+        "B.Tech Data Science | IPS Academy, Indore | 2023 - Jun 2027 | CGPA 7.95/10",
+      ];
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.text(lines, 16, 20);
+      const blob = doc.output("blob");
+      const demoFile = new File([blob], "Vansh_Gour_Demo_Resume.pdf", { type: "application/pdf" });
+      setFile(demoFile);
+      setError("");
+      if (!jobDescription.trim()) setJobDescription(SAMPLE_DATA.jobDescription);
+      if (!atsJobDescription.trim()) setAtsJobDescription(SAMPLE_DATA.jobDescription);
+      if (!gapJobDescription.trim()) setGapJobDescription(SAMPLE_DATA.jobDescription);
+      if (!interviewJobDescription.trim()) setInterviewJobDescription(SAMPLE_DATA.jobDescription);
+    } catch (err) {
+      setError("Failed to generate sample demo PDF: " + err.message);
+    }
+  };
+
   const validateResume = () => {
     if (!file) {
       setError("Please upload your PDF resume first.");
@@ -821,16 +864,26 @@ Notes: ${appItem.notes || ""}`;
                     <h3>Candidate Resume Document</h3>
                     <p>Attached PDF is automatically loaded into diagnostics, ATS screening, and interview simulations.</p>
                   </div>
-                  <label className="upload-trigger-btn" htmlFor="overview-resume-input">
-                    <IconUpload /> {file ? "Replace Resume PDF" : "Attach Resume PDF"}
-                    <input
-                      id="overview-resume-input"
-                      type="file"
-                      accept=".pdf,application/pdf"
-                      style={{ display: "none" }}
-                      onChange={handleFileChange}
-                    />
-                  </label>
+                  <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
+                    <button
+                      type="button"
+                      className="sample-preset-btn"
+                      onClick={handleLoadDemoResume}
+                      title="Attach a sample Software Engineer PDF resume and pre-fill sample job specs"
+                    >
+                      1-Click Demo Resume
+                    </button>
+                    <label className="upload-trigger-btn" htmlFor="overview-resume-input">
+                      <IconUpload /> {file ? "Replace Resume PDF" : "Attach Resume PDF"}
+                      <input
+                        id="overview-resume-input"
+                        type="file"
+                        accept=".pdf,application/pdf"
+                        style={{ display: "none" }}
+                        onChange={handleFileChange}
+                      />
+                    </label>
+                  </div>
                 </div>
 
                 {file ? (
