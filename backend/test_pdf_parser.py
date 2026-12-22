@@ -74,7 +74,23 @@ def test_single_column_reading_order():
     assert text.index("ALEX MORGAN") < text.index("SUMMARY") < text.index("SKILLS")
 
 
+def test_single_column_with_right_dates_preserves_row_order():
+    """Verify right-aligned dates on a single-column resume are not treated as a separate column."""
+    doc = fitz.open()
+    page = doc.new_page(width=595, height=842)
+    page.insert_textbox(fitz.Rect(40, 60, 320, 90), "B.Tech Data Science, IPS Academy", fontsize=10)
+    page.insert_textbox(fitz.Rect(480, 60, 560, 90), "2023 - 2027", fontsize=10)
+    page.insert_textbox(fitz.Rect(40, 120, 320, 150), "Backend Intern, TechCorp", fontsize=10)
+    page.insert_textbox(fitz.Rect(480, 120, 560, 150), "May 2026", fontsize=10)
+    pdf_bytes = doc.write()
+    doc.close()
+
+    text = extract_resume_text(pdf_bytes)
+    assert text.index("2023 - 2027") < text.index("Backend Intern") < text.index("May 2026")
+
+
 if __name__ == "__main__":
     test_two_column_reading_order_keeps_columns_separate()
     test_single_column_reading_order()
+    test_single_column_with_right_dates_preserves_row_order()
     print("All multi-column and single-column PDF parsing tests passed!")

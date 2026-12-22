@@ -10,45 +10,63 @@ MAX_PDF_BYTES = 5 * 1024 * 1024
 TextBlock = Tuple[float, float, float, float, str]
 
 
-def _find_column_gutter(narrow_blocks: List[TextBlock], page_width: float) -> Optional[float]:
+def _detect_two_column_split(
+    text_blocks: List[TextBlock], page_width: float
+) -> Optional[Tuple[float, float, float]]:
     """
-    Detect a vertical column gutter x-coordinate separating left and right columns.
+    Detect a side-by-side two-column body split `(split_x, col_top, col_bottom)`.
 
-    Tests candidate split positions at the right edge of narrow blocks within
-    25%-70% of the page width, ensuring both sides contain vertically overlapping blocks
-    without any narrow block crossing the gutter.
+    Allows spanning headers above `col_top` or footers below `col_bottom` even when
+    a header spans less than the full page width, while rejecting candidate splits
+    if any block crosses the gutter inside the vertical column band.
     """
-    if len(narrow_blocks) < 4 or page_width <= 0:
+    if len(text_blocks) < 4 or page_width <= 0:
         return None
 
-    min_x = 0.25 * page_width
-    max_x = 0.70 * page_width
-    candidates = sorted({b[2] + 2.0 for b in narrow_blocks if min_x <= b[2] <= max_x})
+    min_x = 0.12 * page_width
+    max_x = 0.72 * page_width
+    candidates = sorted({b[2] + 2.0 for b in text_blocks if min_x <= (b[2] + 2.0) <= max_x})
 
-    best_split: Optional[float] = None
+    best_result: Optional[Tuple[float, float, float]] = None
     best_balance = -1
 
     for split_x in candidates:
-        left = [b for b in narrow_blocks if b[2] <= split_x]
-        right = [b for b in narrow_blocks if b[0] >= split_x - 2.0]
-        crossing = [b for b in narrow_blocks if b[0] < split_x - 2.0 and b[2] > split_x]
-
-        if crossing or len(left) < 2 or len(right) < 2:
+        left = [b for b in text_blocks if b[2] <= split_x]
+        right = [b for b in text_blocks if b[0] >= split_x - 2.0]
+        if len(left) < 2 or len(right) < 2:
             continue
 
-        # Verify columns actually sit side-by-side vertically rather than stacked sections
         left_top, left_bottom = min(b[1] for b in left), max(b[3] for b in left)
         right_top, right_bottom = min(b[1] for b in right), max(b[3] for b in right)
-        vertical_overlap = min(left_bottom, right_bottom) - max(left_top, right_top)
-        if vertical_overlap <= 10.0:
+        col_top = max(left_top, right_top)
+        col_bottom = min(left_bottom, right_bottom)
+        if (col_bottom - col_top) <= 25.0:
             continue
 
-        balance = min(len(left), len(right))
+        # Only consider blocks inside the vertical column band as column vs crossing blocks
+        band_left = [b for b in left if b[3] > col_top - 4.0 and b[1] < col_bottom + 4.0]
+        band_right = [b for b in right if b[3] > col_top - 4.0 and b[1] < col_bottom + 4.0]
+        band_crossing = [
+            b for b in text_blocks
+            if b[0] < split_x - 2.0 and b[2] > split_x
+            and b[3] > col_top + 4.0 and b[1] < col_bottom - 4.0
+        ]
+
+        if band_crossing or len(band_left) < 2 or len(band_right) < 2:
+            continue
+
+        # Require both columns to have meaningful width and content (avoid right-aligned dates)
+        if max(b[2] - b[0] for b in band_left) < 0.12 * page_width or max(b[2] - b[0] for b in band_right) < 0.18 * page_width:
+            continue
+        if sum(len(b[4]) for b in band_left) < 25 or sum(len(b[4]) for b in band_right) < 40:
+            continue
+
+        balance = min(len(band_left), len(band_right))
         if balance > best_balance:
             best_balance = balance
-            best_split = split_x
+            best_result = (split_x, col_top, col_bottom)
 
-    return best_split
+    return best_result
 
 
 def _extract_page_text_layout_aware(page: fitz.Page) -> str:
@@ -66,24 +84,30 @@ def _extract_page_text_layout_aware(page: fitz.Page) -> str:
         return page.get_text()
 
     page_width = float(page.rect.width) if page.rect else max(b[2] for b in text_blocks)
-    spanning_threshold = 0.70 * page_width
+    split = _detect_two_column_split(text_blocks, page_width)
 
-    spanning_blocks = [b for b in text_blocks if (b[2] - b[0]) >= spanning_threshold]
-    narrow_blocks = [b for b in text_blocks if (b[2] - b[0]) < spanning_threshold]
-
-    split_x = _find_column_gutter(narrow_blocks, page_width)
-    if split_x is None:
+    if split is None:
         ordered = sorted(text_blocks, key=lambda b: (round(b[1] / 4.0), b[0]))
         return "\n".join(b[4] for b in ordered)
 
-    left_blocks = sorted([b for b in narrow_blocks if b[2] <= split_x], key=lambda b: (b[1], b[0]))
-    right_blocks = sorted([b for b in narrow_blocks if b[0] >= split_x - 2.0], key=lambda b: (b[1], b[0]))
+    split_x, col_top, col_bottom = split
 
-    col_top_y = min(b[1] for b in narrow_blocks)
-    top_spanning = sorted([b for b in spanning_blocks if b[1] < col_top_y], key=lambda b: (b[1], b[0]))
-    bottom_spanning = sorted([b for b in spanning_blocks if b[1] >= col_top_y], key=lambda b: (b[1], b[0]))
+    top_blocks = sorted(
+        [b for b in text_blocks if b[3] <= col_top + 2.0 and b[0] < split_x - 2.0 and b[2] > split_x],
+        key=lambda b: (b[1], b[0]),
+    )
+    bottom_blocks = sorted(
+        [b for b in text_blocks if b[1] >= col_bottom - 2.0 and b[0] < split_x - 2.0 and b[2] > split_x],
+        key=lambda b: (b[1], b[0]),
+    )
 
-    ordered = top_spanning + left_blocks + right_blocks + bottom_spanning
+    used = set(top_blocks) | set(bottom_blocks)
+    body_blocks = [b for b in text_blocks if b not in used]
+
+    left_blocks = sorted([b for b in body_blocks if b[2] <= split_x], key=lambda b: (b[1], b[0]))
+    right_blocks = sorted([b for b in body_blocks if b[0] >= split_x - 2.0], key=lambda b: (b[1], b[0]))
+
+    ordered = top_blocks + left_blocks + right_blocks + bottom_blocks
     return "\n".join(b[4] for b in ordered)
 
 
