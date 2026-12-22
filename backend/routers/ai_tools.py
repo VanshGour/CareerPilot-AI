@@ -108,6 +108,10 @@ IMPORTANT RULES:
     try:
         analysis = call_groq_json(
             prompt,
+            system_prompt="You are an expert technical recruiter. Return only a valid JSON object.",
+            json_mode=True,
+            temperature=0.2,
+            max_retries=2,
             empty_detail="Groq returned an empty response.",
             invalid_json_detail="AI returned an invalid JSON response. Please try again.",
         )
@@ -188,6 +192,10 @@ Use exactly this JSON structure:
     try:
         analysis = call_groq_json(
             prompt,
+            system_prompt="You are an expert job matching assistant. Return only a valid JSON object.",
+            json_mode=True,
+            temperature=0.2,
+            max_retries=2,
             empty_detail="Groq returned an empty response.",
             invalid_json_detail="AI returned invalid JSON. Please try again.",
         )
@@ -201,6 +209,26 @@ Use exactly this JSON structure:
     except Exception as error:
         print("Groq Job Matcher error:", error)
         raise HTTPException(status_code=502, detail="Job matching failed. Please try again.")
+
+
+def _validate_interview_payload(interview_data: dict) -> None:
+    """Ensure generated interview question sets match required counts before returning."""
+    for key in ("technical_questions", "resume_questions", "hr_questions"):
+        if key not in interview_data:
+            raise ValueError(f"Missing field in AI response: {key}")
+        if not isinstance(interview_data[key], list):
+            raise ValueError(f"Invalid format for {key}")
+
+    if len(interview_data["technical_questions"]) != 5:
+        raise ValueError("AI did not generate exactly 5 technical questions.")
+    if len(interview_data["resume_questions"]) != 5:
+        raise ValueError("AI did not generate exactly 5 resume questions.")
+    if len(interview_data["hr_questions"]) != 5:
+        raise ValueError("AI did not generate exactly 5 HR questions.")
+
+    for question in interview_data["technical_questions"]:
+        if len(question.get("follow_up_questions", [])) != 2:
+            raise ValueError("Each technical question must have exactly 2 follow-up questions.")
 
 
 @router.post("/generate-interview")
@@ -283,24 +311,9 @@ IMPORTANT RULES:
             json_mode=True,
             temperature=0.3,
             max_completion_tokens=6000,
+            max_retries=2,
+            validator=_validate_interview_payload,
         )
-
-        for key in ("technical_questions", "resume_questions", "hr_questions"):
-            if key not in interview_data:
-                raise ValueError(f"Missing field in AI response: {key}")
-            if not isinstance(interview_data[key], list):
-                raise ValueError(f"Invalid format for {key}")
-
-        if len(interview_data["technical_questions"]) != 5:
-            raise ValueError("AI did not generate exactly 5 technical questions.")
-        if len(interview_data["resume_questions"]) != 5:
-            raise ValueError("AI did not generate exactly 5 resume questions.")
-        if len(interview_data["hr_questions"]) != 5:
-            raise ValueError("AI did not generate exactly 5 HR questions.")
-
-        for question in interview_data["technical_questions"]:
-            if len(question.get("follow_up_questions", [])) != 2:
-                raise ValueError("Each technical question must have exactly 2 follow-up questions.")
 
         return {
             "success": True,
