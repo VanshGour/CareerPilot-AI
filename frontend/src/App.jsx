@@ -1,7 +1,12 @@
-import { jsPDF } from "jspdf";
-import { useEffect, useState, useRef, useCallback } from "react";
+import { lazy, Suspense, useEffect, useState, useRef, useCallback } from "react";
 import axios from "axios";
 import "./App.css";
+import { SAMPLE_DATA } from "./constants/sampleData";
+
+const AtsChecker = lazy(() => import("./components/AtsChecker"));
+const KanbanPipeline = lazy(() => import("./components/KanbanPipeline"));
+const InterviewSimulator = lazy(() => import("./components/InterviewSimulator"));
+const ResumeStudio = lazy(() => import("./components/ResumeStudio"));
 
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
@@ -48,35 +53,6 @@ const IconCheck = () => (
 const IconRefresh = () => (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.3"/></svg>
 );
-
-const SAMPLE_DATA = {
-  bullet: "Developed user authentication and database models for a web portal, reducing page load latency by 35%.",
-  role: "Full Stack Developer",
-  company: "Tech Solutions Inc.",
-  jobDescription: `Full Stack Software Engineer
-Responsibilities:
-- Build responsive web applications using modern React and FastAPI.
-- Design database schemas and optimize SQL queries for high throughput.
-- Collaborate with product teams to design scalable system architectures.
-- Implement robust unit tests and automated CI/CD deployment pipelines.
-
-Requirements:
-- Bachelor's degree in Computer Science or equivalent practical experience.
-- Proficiency in Python, JavaScript/TypeScript, SQL, and RESTful APIs.
-- Experience with Git version control, cloud platforms, and containerization.`,
-  multiJobs: `Role 1: Full Stack Engineer
-Skills: Python, React, PostgreSQL, REST APIs, Git, Docker, System Design.
-
----
-
-Role 2: Frontend Engineer
-Skills: JavaScript, TypeScript, React.js, HTML5, CSS3, UI Performance, Testing.
-
----
-
-Role 3: Backend Engineer
-Skills: Python, FastAPI, SQL Databases, Redis, Microservices, API Design.`
-};
 
 export default function App() {
   const [status, setStatus] = useState("Checking...");
@@ -673,73 +649,6 @@ Notes: ${appItem.notes || ""}`;
     }
   };
 
-  const handleDownloadResume = () => {
-    if (!resumeData.name.trim()) {
-      alert("Please provide your name before exporting.");
-      return;
-    }
-
-    const doc = new jsPDF();
-    let y = 20;
-    const margin = 18;
-    const pageWidth = doc.internal.pageSize.getWidth();
-    const pageHeight = doc.internal.pageSize.getHeight();
-    const contentWidth = pageWidth - margin * 2;
-
-    const addText = (text, size = 10, bold = false) => {
-      if (!text) return;
-      doc.setFont("helvetica", bold ? "bold" : "normal");
-      doc.setFontSize(size);
-      const lines = doc.splitTextToSize(String(text), contentWidth);
-      if (y + lines.length * 6 > pageHeight - 20) {
-        doc.addPage();
-        y = 20;
-      }
-      doc.text(lines, margin, y);
-      y += lines.length * 6;
-    };
-
-    addText(resumeData.name, 18, true);
-    addText([resumeData.email, resumeData.phone, resumeData.location].filter(Boolean).join(" • "));
-    if (resumeData.linkedin || resumeData.github) {
-      addText([resumeData.linkedin, resumeData.github].filter(Boolean).join(" • "));
-    }
-    y += 4;
-
-    if (resumeData.summary) {
-      addText("PROFESSIONAL SUMMARY", 12, true);
-      addText(resumeData.summary);
-      y += 4;
-    }
-
-    if (resumeData.degree || resumeData.college) {
-      addText("EDUCATION", 12, true);
-      addText([resumeData.degree, resumeData.college, resumeData.graduationYear, resumeData.cgpa].filter(Boolean).join(" • "));
-      y += 4;
-    }
-
-    if (resumeData.skills) {
-      addText("TECHNICAL SKILLS", 12, true);
-      addText(resumeData.skills);
-      y += 4;
-    }
-
-    if (resumeData.projectName || resumeData.projectDescription) {
-      addText("PROJECTS", 12, true);
-      if (resumeData.projectName) addText(resumeData.projectName, 11, true);
-      if (resumeData.projectTech) addText(`Technologies: ${resumeData.projectTech}`);
-      if (resumeData.projectDescription) addText(resumeData.projectDescription);
-      y += 4;
-    }
-
-    if (resumeData.experience) {
-      addText("EXPERIENCE", 12, true);
-      addText(resumeData.experience);
-    }
-
-    doc.save(`${resumeData.name.replace(/\s+/g, "_")}_Resume.pdf`);
-  };
-
   // Resume completion calculation
   const resumeFields = [
     resumeData.name,
@@ -773,176 +682,6 @@ Notes: ${appItem.notes || ""}`;
   ];
 
   const currentNav = navItems.find((n) => n.id === activeSection) || navItems[0];
-
-  const renderQuestions = (questions, category, categoryType = "technical") => {
-    if (!questions || questions.length === 0) {
-      return <p className="empty-message">No questions available for this category.</p>;
-    }
-
-    return (
-      <div className="analysis-card" style={{ marginBottom: "20px" }}>
-        <h3 style={{ fontSize: "15px", fontWeight: "700", marginBottom: "14px", color: "#0f172a" }}>
-          {category}
-        </h3>
-
-        {questions.map((item, index) => {
-          const key = `${categoryType}-${index}`;
-          const isPracticeOpen = openPractice[key];
-          const evaluation = evaluations[key];
-          const isLoading = evalLoading[key];
-
-          return (
-            <div className="interview-question-wrapper" key={index} style={{ marginBottom: "14px", borderBottom: "1px solid #f1f5f9", paddingBottom: "12px" }}>
-              <details className="interview-question">
-                <summary style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: "10px", padding: "10px 0" }}>
-                  <strong style={{ fontSize: "14px", color: "#1e293b", flex: 1 }}>
-                    {index + 1}. {item.question}
-                  </strong>
-                  {item.topic && <span className="score-label" style={{ fontSize: "11px" }}>{item.topic}</span>}
-                  {evaluation && (
-                    <span
-                      className={`eval-score-badge ${
-                        evaluation.score >= 8 ? "high" : evaluation.score >= 6 ? "medium" : "low"
-                      }`}
-                      style={{ fontSize: "11px", padding: "2px 8px" }}
-                    >
-                      Score: {evaluation.score}/10
-                    </span>
-                  )}
-                </summary>
-
-                <div className="interview-answer" style={{ padding: "12px 14px", background: "#f8fafc", borderRadius: "8px", margin: "8px 0" }}>
-                  <h4 style={{ fontSize: "12px", textTransform: "uppercase", color: "#64748b", letterSpacing: "0.5px" }}>Recommended Talking Points</h4>
-                  <p style={{ fontSize: "13px", color: "#334155", margin: "6px 0 10px", lineHeight: "1.6" }}>{item.sample_answer}</p>
-
-                  {item.follow_up_questions?.length > 0 && (
-                    <div style={{ marginTop: "10px", borderTop: "1px dashed #e2e8f0", paddingTop: "8px" }}>
-                      <h4 style={{ fontSize: "12px", textTransform: "uppercase", color: "#64748b" }}>Potential Follow-ups</h4>
-                      <ul style={{ paddingLeft: "18px", fontSize: "13px", color: "#475569", margin: "4px 0" }}>
-                        {item.follow_up_questions.map((q, i) => (
-                          <li key={i}>{q}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              </details>
-
-              <div style={{ marginTop: "8px" }}>
-                <button
-                  type="button"
-                  className="interview-practice-toggle"
-                  onClick={() =>
-                    setOpenPractice((prev) => ({
-                      ...prev,
-                      [key]: !prev[key],
-                    }))
-                  }
-                >
-                  <span>{isPracticeOpen ? "Hide Response Sandbox" : "Practice Your Response"}</span>
-                </button>
-
-                {isPracticeOpen && (
-                  <div className="practice-workspace" style={{ marginTop: "10px" }}>
-                    <label style={{ fontSize: "12px", fontWeight: "600", color: "#334155", display: "block", marginBottom: "6px" }}>
-                      Your Spoken / Written Response (Practice articulating your thoughts):
-                    </label>
-                    <textarea
-                      className="practice-textarea"
-                      placeholder="Structure your answer using STAR (Situation, Task, Action, Result)..."
-                      value={userAnswers[key] || ""}
-                      onChange={(e) =>
-                        setUserAnswers((prev) => ({
-                          ...prev,
-                          [key]: e.target.value,
-                        }))
-                      }
-                    />
-
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "10px", flexWrap: "wrap" }}>
-                      <button
-                        type="button"
-                        className="practice-submit-btn"
-                        disabled={isLoading}
-                        onClick={() =>
-                          handleEvaluateAnswer(key, item.question, categoryType, item.topic)
-                        }
-                      >
-                        {isLoading ? "Evaluating Answer..." : "Submit for Objective Scoring"}
-                      </button>
-
-                      {evaluation && (
-                        <span style={{ fontSize: "12px", color: "#16a34a", fontWeight: "600" }}>
-                          Evaluated: {evaluation.score} / 10 ({evaluation.verdict})
-                        </span>
-                      )}
-                    </div>
-
-                    {evaluation && (
-                      <div className="eval-report-card" style={{ marginTop: "12px" }}>
-                        <div className="eval-score-header">
-                          <div>
-                            <span className="eyebrow">ASSESSMENT SCORECARD</span>
-                            <h4 style={{ fontSize: "16px", color: "#0f172a", marginTop: "2px" }}>
-                              {evaluation.verdict}
-                            </h4>
-                          </div>
-                          <div className={`eval-score-number ${evaluation.score >= 8 ? "high" : evaluation.score >= 6 ? "medium" : "low"}`}>
-                            {evaluation.score}<span>/10</span>
-                          </div>
-                        </div>
-
-                        <div className="eval-metrics-grid">
-                          <div className="eval-metric-box">
-                            <span>STAR Framework</span>
-                            <strong>{evaluation.star_adherence}</strong>
-                          </div>
-                          <div className="eval-metric-box">
-                            <span>Technical Accuracy</span>
-                            <strong>{evaluation.technical_accuracy}</strong>
-                          </div>
-                          <div className="eval-metric-box">
-                            <span>Communication Tone</span>
-                            <strong>{evaluation.clarity_and_tone}</strong>
-                          </div>
-                        </div>
-
-                        <div className="eval-feedback-section">
-                          <div className="feedback-col">
-                            <h5>Effective Elements</h5>
-                            <ul>
-                              {evaluation.strengths?.map((s, i) => (
-                                <li key={i}>{s}</li>
-                              ))}
-                            </ul>
-                          </div>
-                          <div className="feedback-col">
-                            <h5>Omissions & Growth Areas</h5>
-                            <ul>
-                              {evaluation.missing_elements?.map((m, i) => (
-                                <li key={i}>{m}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        </div>
-
-                        {evaluation.improved_version && (
-                          <div className="model-answer-box">
-                            <h5>Recommended Executive Phrasing</h5>
-                            <p>"{evaluation.improved_version}"</p>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    );
-  };
 
   return (
     <div className="app">
@@ -1534,127 +1273,19 @@ Notes: ${appItem.notes || ""}`;
           )}
 
           {/* ============================================================== */}
-          {/* VIEW: ATS COMPATIBILITY                                        */}
+          {/* VIEW: ATS COMPATIBILITY (LAZY)                                 */}
           {/* ============================================================== */}
           {activeSection === "ats" && (
-            <div className="focused-tool-container">
-              <div className="tool-header">
-                <div>
-                  <span className="tool-tag">SYSTEM COMPLIANCE</span>
-                  <h2>ATS Compatibility Audit</h2>
-                  <p>Verify document layout, critical keyword density, and formatting against automated Applicant Tracking Systems.</p>
-                </div>
-                <button
-                  type="button"
-                  className="sample-preset-btn"
-                  onClick={() => setAtsJobDescription(SAMPLE_DATA.jobDescription)}
-                >
-                  Load Sample Spec
-                </button>
-              </div>
-
-              <div className="panel">
-                <div className="attached-status-banner">
-                  <span className="doc-pill">PDF</span>
-                  <div>
-                    <strong>{file ? file.name : "No PDF attached"}</strong>
-                    <p>{file ? "Document attached for ATS compliance check." : "Attach a PDF resume in Dashboard to run this audit."}</p>
-                  </div>
-                </div>
-
-                <form onSubmit={handleRunAtsCheck} className="feature-form">
-                  <label>Target Job Requirements *</label>
-                  <textarea
-                    rows="6"
-                    required
-                    placeholder="Paste the target job description to check keyword alignment and compliance..."
-                    value={atsJobDescription}
-                    onChange={(e) => setAtsJobDescription(e.target.value)}
-                  />
-
-                  <button type="submit" disabled={atsLoading} className="primary-action-btn">
-                    {atsLoading ? "Auditing Compatibility..." : "Run Compliance Audit"}
-                  </button>
-                </form>
-
-                {atsLoading && (
-                  <div className="loading-state">
-                    <span className="spinner"></span>
-                    Scanning formatting, section headers, and keyword density...
-                  </div>
-                )}
-              </div>
-
-              {atsResult && (
-                <div className="panel result-panel">
-                  <div className="ats-score-card">
-                    <div className="ats-score-circle-group">
-                      <div className="ats-score-number">{atsResult.ats_score}</div>
-                      <div>
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                          <span className="ats-grade-pill">Grade {atsResult.grade}</span>
-                          <span style={{ fontSize: "14px", color: "#94a3b8" }}>/ 100 Overall Score</span>
-                        </div>
-                        <p style={{ fontSize: "13px", color: "#cbd5e1", marginTop: "6px" }}>
-                          {atsResult.ats_score >= 80
-                            ? "High likelihood of passing automated enterprise screening."
-                            : atsResult.ats_score >= 65
-                            ? "Acceptable baseline, but addressing missing keywords will increase callback rates."
-                            : "Optimization recommended. Multiple key screening filters were not matched."}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="ats-subscores-grid">
-                      <div className="ats-subscore-item">
-                        <span>Layout & Structure</span>
-                        <strong>{atsResult.formatting_score}%</strong>
-                      </div>
-                      <div className="ats-subscore-item">
-                        <span>Keyword Alignment</span>
-                        <strong>{atsResult.keyword_score}%</strong>
-                      </div>
-                      <div className="ats-subscore-item">
-                        <span>Content Quality</span>
-                        <strong>{atsResult.content_score}%</strong>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="analysis-grid">
-                    <div className="analysis-card">
-                      <h4>Compliance Checklist</h4>
-                      <div className="ats-checklist-group">
-                        {atsResult.action_checklist.map((item, idx) => (
-                          <div className="ats-checklist-item" key={idx}>
-                            <span className={`priority-tag ${item.priority.toLowerCase()}`}>
-                              {item.priority}
-                            </span>
-                            <span>{item.item}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="analysis-card">
-                      <h4>Missing High-Priority Keywords</h4>
-                      <div className="keyword-chips-container">
-                        {atsResult.missing_critical_keywords.map((kw, i) => (
-                          <span className="keyword-chip missing" key={i}>– {kw}</span>
-                        ))}
-                      </div>
-
-                      <h4 style={{ marginTop: "18px" }}>Matched Keywords</h4>
-                      <div className="keyword-chips-container">
-                        {atsResult.matching_keywords.map((kw, i) => (
-                          <span className="keyword-chip matched" key={i}>✓ {kw}</span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+            <Suspense fallback={<div className="loading-state"><span className="spinner"></span>Loading ATS Compatibility Audit...</div>}>
+              <AtsChecker
+                file={file}
+                atsJobDescription={atsJobDescription}
+                setAtsJobDescription={setAtsJobDescription}
+                atsLoading={atsLoading}
+                atsResult={atsResult}
+                onRunAtsCheck={handleRunAtsCheck}
+              />
+            </Suspense>
           )}
 
           {/* ============================================================== */}
@@ -1927,533 +1558,63 @@ Notes: ${appItem.notes || ""}`;
           )}
 
           {/* ============================================================== */}
-          {/* VIEW: INTERVIEW SIMULATOR                                      */}
+          {/* VIEW: INTERVIEW SIMULATOR (LAZY)                               */}
           {/* ============================================================== */}
           {activeSection === "interview" && (
-            <div className="focused-tool-container">
-              <div className="tool-header">
-                <div>
-                  <span className="tool-tag">MOCK SIMULATION</span>
-                  <h2>Interactive Interview Simulator</h2>
-                  <p>Practice targeted technical, resume-based, and behavioral questions with instant STAR evaluation.</p>
-                </div>
-                <button
-                  type="button"
-                  className="sample-preset-btn"
-                  onClick={() => setInterviewJobDescription(SAMPLE_DATA.jobDescription)}
-                >
-                  Load Sample Role
-                </button>
-              </div>
-
-              <div className="panel">
-                <div className="attached-status-banner">
-                  <span className="doc-pill">PDF</span>
-                  <div>
-                    <strong>{file ? file.name : "No PDF attached"}</strong>
-                    <p>{file ? "Document attached for question generation." : "Attach a PDF resume in Dashboard to run this simulation."}</p>
-                  </div>
-                </div>
-
-                <form onSubmit={generateInterview} className="feature-form">
-                  <label htmlFor="interview-jd">Target Job Requirements *</label>
-                  <textarea
-                    id="interview-jd"
-                    rows="6"
-                    required
-                    placeholder="Paste the target job description or requirements..."
-                    value={interviewJobDescription}
-                    onChange={(e) => setInterviewJobDescription(e.target.value)}
-                  />
-
-                  <button type="submit" disabled={interviewLoading} className="primary-action-btn">
-                    {interviewLoading ? "Generating Question Set..." : "Generate Interview Practice Set"}
-                  </button>
-                </form>
-
-                {interviewLoading && (
-                  <div className="loading-state">
-                    <span className="spinner"></span>
-                    Synthesizing role requirements and candidate experience into interview questions...
-                  </div>
-                )}
-              </div>
-
-              {interviewData && (
-                <div className="panel result-panel">
-                  <div className="result-heading">
-                    <div>
-                      <span className="eyebrow">PRACTICE SESSION</span>
-                      <h3>Personalized Question Bank</h3>
-                      <p>Targeted for: {interviewFilename}</p>
-                    </div>
-                    <button className="secondary-button" onClick={() => setInterviewData(null)}>
-                      Clear
-                    </button>
-                  </div>
-
-                  <div className="interview-stats-header">
-                    <div>
-                      <strong style={{ fontSize: "14px", color: "#0f172a" }}>Interactive Response Sandbox</strong>
-                      <p style={{ fontSize: "12px", color: "#64748b", margin: "2px 0 0" }}>
-                        Expand any question and use "Practice Your Response" to receive automated feedback and scoring.
-                      </p>
-                    </div>
-                    <div className="eval-summary-badges">
-                      <div className="eval-counter-pill">
-                        Graded: {Object.keys(evaluations).length} Questions
-                      </div>
-                      {Object.keys(evaluations).length > 0 && (
-                        <div className="eval-counter-pill" style={{ color: "#16a34a", borderColor: "#bbf7d0" }}>
-                          Average: {(
-                            Object.values(evaluations).reduce((acc, curr) => acc + (curr.score || 0), 0) /
-                            Object.keys(evaluations).length
-                          ).toFixed(1)} / 10
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {renderQuestions(interviewData.technical_questions, "Technical Competencies", "tech")}
-                  {renderQuestions(interviewData.resume_questions, "Experience & Project Deep Dives", "resume")}
-                  {renderQuestions(interviewData.hr_questions, "Behavioral & Cultural Questions", "hr")}
-                </div>
-              )}
-            </div>
+            <Suspense fallback={<div className="loading-state"><span className="spinner"></span>Loading Interview Simulator...</div>}>
+              <InterviewSimulator
+                file={file}
+                interviewJobDescription={interviewJobDescription}
+                setInterviewJobDescription={setInterviewJobDescription}
+                interviewLoading={interviewLoading}
+                interviewData={interviewData}
+                setInterviewData={setInterviewData}
+                interviewFilename={interviewFilename}
+                openPractice={openPractice}
+                setOpenPractice={setOpenPractice}
+                userAnswers={userAnswers}
+                setUserAnswers={setUserAnswers}
+                evaluations={evaluations}
+                evalLoading={evalLoading}
+                onGenerateInterview={generateInterview}
+                onEvaluateAnswer={handleEvaluateAnswer}
+              />
+            </Suspense>
           )}
 
           {/* ============================================================== */}
-          {/* VIEW: APPLICATION PIPELINE                                     */}
+          {/* VIEW: APPLICATION PIPELINE (LAZY)                              */}
           {/* ============================================================== */}
           {activeSection === "tracker" && (
-            <div className="focused-tool-container">
-              <div className="tool-header">
-                <div>
-                  <span className="tool-tag">PIPELINE CRM</span>
-                  <h2>Job Application Pipeline</h2>
-                  <p>Track applications across interview rounds, manage schedules, and organize your job search.</p>
-                </div>
-                <button
-                  type="button"
-                  className="sample-preset-btn"
-                  onClick={() => setShowAddAppModal(true)}
-                >
-                  + Add New Application
-                </button>
-              </div>
-
-              <div className="tracker-stats-bar">
-                <div className="tracker-stat-pill">
-                  <span>Total Opportunities</span>
-                  <strong>{applications.length}</strong>
-                </div>
-                <div className="tracker-stat-pill">
-                  <span>Interview Stage</span>
-                  <strong style={{ color: "#7e22ce" }}>
-                    {applications.filter((a) => a.status === "Interview").length}
-                  </strong>
-                </div>
-                <div className="tracker-stat-pill">
-                  <span>Offers Received</span>
-                  <strong style={{ color: "#15803d" }}>
-                    {applications.filter((a) => a.status === "Offer").length}
-                  </strong>
-                </div>
-                <div className="tracker-stat-pill">
-                  <span>Active Funnel</span>
-                  <strong style={{ color: "#2563eb" }}>
-                    {applications.filter((a) => a.status !== "Rejected").length}
-                  </strong>
-                </div>
-              </div>
-
-              <div className="tracker-controls">
-                <div className="stage-filter-group">
-                  {["All", "Wishlist", "Applied", "Screening", "Interview", "Offer", "Rejected"].map((stage) => {
-                    const count =
-                      stage === "All"
-                        ? applications.length
-                        : applications.filter((a) => a.status === stage).length;
-                    return (
-                      <button
-                        key={stage}
-                        type="button"
-                        className={`stage-filter-btn ${activeStageFilter === stage ? "active" : ""}`}
-                        onClick={() => setActiveStageFilter(stage)}
-                      >
-                        {stage} ({count})
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {applications.filter((a) => activeStageFilter === "All" || a.status === activeStageFilter).length === 0 ? (
-                <div className="panel" style={{ textAlign: "center", padding: "40px 20px" }}>
-                  <p style={{ color: "#64748b", fontSize: "14px", marginBottom: "16px" }}>
-                    No opportunities found in the <strong>{activeStageFilter}</strong> stage.
-                  </p>
-                  <button
-                    type="button"
-                    className="primary-action-btn"
-                    style={{ margin: "0 auto", display: "inline-block" }}
-                    onClick={() => setShowAddAppModal(true)}
-                  >
-                    Add an Application
-                  </button>
-                </div>
-              ) : (
-                <div className="applications-grid">
-                  {applications
-                    .filter((a) => activeStageFilter === "All" || a.status === activeStageFilter)
-                    .map((appItem) => (
-                      <div className="app-card" key={appItem.id}>
-                        <div>
-                          <div className="app-card-header">
-                            <div className="app-company-info">
-                              <div className="app-avatar">
-                                {appItem.company ? appItem.company.charAt(0).toUpperCase() : "J"}
-                              </div>
-                              <div className="app-title-group">
-                                <h3>{appItem.company}</h3>
-                                <p>{appItem.role}</p>
-                              </div>
-                            </div>
-                            <span className={`app-stage-badge ${appItem.status.toLowerCase()}`}>
-                              {appItem.status}
-                            </span>
-                          </div>
-
-                          <div className="app-meta-list">
-                            {appItem.location && (
-                              <div className="app-meta-item">
-                                <span>Location:</span> {appItem.location}
-                              </div>
-                            )}
-                            {appItem.salary_range && (
-                              <div className="app-meta-item">
-                                <span>Compensation:</span> {appItem.salary_range}
-                              </div>
-                            )}
-                            {appItem.applied_date && (
-                              <div className="app-meta-item">
-                                <span>Applied:</span> {appItem.applied_date}
-                              </div>
-                            )}
-                            {appItem.next_interview_date && (
-                              <div className="app-meta-item highlight">
-                                <span>Interview Date:</span> {appItem.next_interview_date}
-                              </div>
-                            )}
-                          </div>
-
-                          {appItem.notes && (
-                            <div className="app-notes-box">
-                              {appItem.notes}
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="app-card-footer">
-                          <select
-                            className="stage-select-dropdown"
-                            value={appItem.status}
-                            onChange={(e) => handleUpdateAppStatus(appItem.id, e.target.value)}
-                          >
-                            <option value="Wishlist">Wishlist</option>
-                            <option value="Applied">Applied</option>
-                            <option value="Screening">Screening</option>
-                            <option value="Interview">Interview</option>
-                            <option value="Offer">Offer</option>
-                            <option value="Rejected">Rejected</option>
-                          </select>
-
-                          <div className="app-action-buttons">
-                            <button
-                              type="button"
-                              className="prepare-interview-btn"
-                              title="Prepare interview questions for this specific role"
-                              onClick={() => handlePrepareInterviewForRole(appItem)}
-                            >
-                              Simulate Interview
-                            </button>
-                            <button
-                              type="button"
-                              className="delete-app-btn"
-                              title="Delete application"
-                              onClick={() => handleDeleteApplication(appItem.id)}
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                </div>
-              )}
-            </div>
+            <Suspense fallback={<div className="loading-state"><span className="spinner"></span>Loading Application Pipeline...</div>}>
+              <KanbanPipeline
+                applications={applications}
+                activeStageFilter={activeStageFilter}
+                setActiveStageFilter={setActiveStageFilter}
+                onOpenAddModal={() => setShowAddAppModal(true)}
+                onUpdateAppStatus={handleUpdateAppStatus}
+                onPrepareInterviewForRole={handlePrepareInterviewForRole}
+                onDeleteApplication={handleDeleteApplication}
+              />
+            </Suspense>
           )}
 
           {/* ============================================================== */}
-          {/* VIEW: RESUME STUDIO & PDF EXPORT                               */}
+          {/* VIEW: RESUME STUDIO & PDF EXPORT (LAZY)                        */}
           {/* ============================================================== */}
           {activeSection === "builder" && (
-            <div className="focused-tool-container">
-              <div className="tool-header">
-                <div>
-                  <span className="tool-tag">DOCUMENT STUDIO</span>
-                  <h2>Resume Studio & PDF Export</h2>
-                  <p>Design a structured, recruiter-ready resume with real-time A4 preview and client-side PDF export.</p>
-                </div>
-                <div style={{ display: "flex", gap: "10px" }}>
-                  <button
-                    type="button"
-                    className="sample-preset-btn"
-                    onClick={() => {
-                      setResumeData({
-                        name: "Alex Morgan",
-                        email: "alex.morgan@example.com",
-                        phone: "+1 (555) 234-5678",
-                        location: "San Francisco, CA",
-                        linkedin: "linkedin.com/in/alexmorgan",
-                        github: "github.com/alexmorgan",
-                        summary: "Software Engineer with 3+ years experience building web applications in React, TypeScript, and Python. Passionate about developer tooling, API latency, and UI usability.",
-                        degree: "B.S. in Computer Science",
-                        college: "University of Technology",
-                        graduationYear: "2024",
-                        cgpa: "3.85 / 4.0",
-                        skills: "React, TypeScript, Python, FastAPI, PostgreSQL, Docker, Git, CI/CD, Jest",
-                        projectName: "Cloud Resource Monitor",
-                        projectTech: "React, FastAPI, Docker, WebSockets",
-                        projectDescription: "Engineered real-time dashboard tracking server throughput and latency, supporting 10,000+ metric data points with sub-second updates.",
-                        experience: "• Spearheaded frontend migration to React 18, enhancing rendering throughput by 25%.\n• Built RESTful API endpoints in FastAPI with SQLAlchemy and automated schema migrations.",
-                      });
-                    }}
-                  >
-                    Load Sample Profile
-                  </button>
-                </div>
-              </div>
-
-              <div className="resume-builder-layout">
-                {/* Form Panel */}
-                <div className="panel resume-form-panel">
-                  <h3>Personal Information</h3>
-                  <div className="resume-form-grid">
-                    <input
-                      placeholder="Full Name"
-                      value={resumeData.name}
-                      onChange={(e) => setResumeData({ ...resumeData, name: e.target.value })}
-                    />
-                    <input
-                      placeholder="Email Address"
-                      value={resumeData.email}
-                      onChange={(e) => setResumeData({ ...resumeData, email: e.target.value })}
-                    />
-                    <input
-                      placeholder="Phone Number"
-                      value={resumeData.phone}
-                      onChange={(e) => setResumeData({ ...resumeData, phone: e.target.value })}
-                    />
-                    <input
-                      placeholder="Location (City, State)"
-                      value={resumeData.location}
-                      onChange={(e) => setResumeData({ ...resumeData, location: e.target.value })}
-                    />
-                    <input
-                      placeholder="LinkedIn URL"
-                      value={resumeData.linkedin}
-                      onChange={(e) => setResumeData({ ...resumeData, linkedin: e.target.value })}
-                    />
-                    <input
-                      placeholder="GitHub URL"
-                      value={resumeData.github}
-                      onChange={(e) => setResumeData({ ...resumeData, github: e.target.value })}
-                    />
-                  </div>
-
-                  <h3>Professional Summary</h3>
-                  <textarea
-                    rows="3"
-                    placeholder="Executive summary summarizing experience and impact..."
-                    value={resumeData.summary}
-                    onChange={(e) => setResumeData({ ...resumeData, summary: e.target.value })}
-                  />
-
-                  <h3>Education</h3>
-                  <div className="resume-form-grid">
-                    <input
-                      placeholder="Degree & Major"
-                      value={resumeData.degree}
-                      onChange={(e) => setResumeData({ ...resumeData, degree: e.target.value })}
-                    />
-                    <input
-                      placeholder="Institution / University"
-                      value={resumeData.college}
-                      onChange={(e) => setResumeData({ ...resumeData, college: e.target.value })}
-                    />
-                    <input
-                      placeholder="Graduation Year"
-                      value={resumeData.graduationYear}
-                      onChange={(e) => setResumeData({ ...resumeData, graduationYear: e.target.value })}
-                    />
-                    <input
-                      placeholder="CGPA / Honors"
-                      value={resumeData.cgpa}
-                      onChange={(e) => setResumeData({ ...resumeData, cgpa: e.target.value })}
-                    />
-                  </div>
-
-                  <h3>Technical Proficiencies</h3>
-                  <textarea
-                    rows="2"
-                    placeholder="Languages, frameworks, databases, developer tools..."
-                    value={resumeData.skills}
-                    onChange={(e) => setResumeData({ ...resumeData, skills: e.target.value })}
-                  />
-
-                  <h3>Featured Project</h3>
-                  <input
-                    placeholder="Project Title"
-                    value={resumeData.projectName}
-                    onChange={(e) => setResumeData({ ...resumeData, projectName: e.target.value })}
-                    style={{ marginBottom: "8px" }}
-                  />
-                  <input
-                    placeholder="Technologies Used"
-                    value={resumeData.projectTech}
-                    onChange={(e) => setResumeData({ ...resumeData, projectTech: e.target.value })}
-                    style={{ marginBottom: "8px" }}
-                  />
-                  <textarea
-                    rows="3"
-                    placeholder="Project architecture and measurable impact..."
-                    value={resumeData.projectDescription}
-                    onChange={(e) => setResumeData({ ...resumeData, projectDescription: e.target.value })}
-                  />
-
-                  <h3>Work Experience</h3>
-                  <textarea
-                    rows="4"
-                    placeholder="Bullet points formatted with action verbs and quantifiable results..."
-                    value={resumeData.experience}
-                    onChange={(e) => setResumeData({ ...resumeData, experience: e.target.value })}
-                  />
-                </div>
-
-                {/* Live Preview Panel */}
-                <div className="resume-preview-panel">
-                  {saveResumeSuccess && (
-                    <div className="cloud-success-toast">
-                      <IconCheck /> {saveResumeSuccess}
-                    </div>
-                  )}
-
-                  <div className="preview-heading">
-                    <div>
-                      <h3>Live Document Preview</h3>
-                      <span>Updates in real time</span>
-                    </div>
-
-                    <div className="builder-actions-group">
-                      {user && savedResumes.length > 0 && (
-                        <select
-                          className="load-resume-select"
-                          onChange={(e) => {
-                            const found = savedResumes.find((r) => r.id === Number(e.target.value));
-                            if (found) handleLoadResume(found);
-                          }}
-                          defaultValue=""
-                        >
-                          <option value="" disabled>
-                            Load Saved ({savedResumes.length})...
-                          </option>
-                          {savedResumes.map((r) => (
-                            <option key={r.id} value={r.id}>
-                              {r.title}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-
-                      <button
-                        type="button"
-                        className="save-resume-button"
-                        onClick={handleSaveResumeToDb}
-                        disabled={saveResumeLoading}
-                      >
-                        {saveResumeLoading ? "Saving..." : "Save to Cloud"}
-                      </button>
-
-                      <button
-                        type="button"
-                        className="download-resume-button"
-                        onClick={handleDownloadResume}
-                      >
-                        Download PDF
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* A4 Paper Container */}
-                  <div className="resume-paper">
-                    <header className="resume-header">
-                      <h1>{resumeData.name || "Candidate Name"}</h1>
-                      <p>
-                        {[resumeData.email, resumeData.phone, resumeData.location].filter(Boolean).join(" • ")}
-                      </p>
-                      {(resumeData.linkedin || resumeData.github) && (
-                        <p>
-                          {[resumeData.linkedin, resumeData.github].filter(Boolean).join(" • ")}
-                        </p>
-                      )}
-                    </header>
-
-                    {resumeData.summary && (
-                      <div className="resume-preview-section">
-                        <h2>PROFESSIONAL SUMMARY</h2>
-                        <p>{resumeData.summary}</p>
-                      </div>
-                    )}
-
-                    {(resumeData.degree || resumeData.college) && (
-                      <div className="resume-preview-section">
-                        <h2>EDUCATION</h2>
-                        <h3>{resumeData.degree}</h3>
-                        <p>{resumeData.college}</p>
-                        <p>
-                          {resumeData.graduationYear}
-                          {resumeData.cgpa && ` • CGPA: ${resumeData.cgpa}`}
-                        </p>
-                      </div>
-                    )}
-
-                    {resumeData.skills && (
-                      <div className="resume-preview-section">
-                        <h2>TECHNICAL PROFICIENCIES</h2>
-                        <p>{resumeData.skills}</p>
-                      </div>
-                    )}
-
-                    {resumeData.projectName && (
-                      <div className="resume-preview-section">
-                        <h2>KEY PROJECTS</h2>
-                        <h3>{resumeData.projectName}</h3>
-                        {resumeData.projectTech && <p><strong>Stack:</strong> {resumeData.projectTech}</p>}
-                        <p>{resumeData.projectDescription}</p>
-                      </div>
-                    )}
-
-                    {resumeData.experience && (
-                      <div className="resume-preview-section">
-                        <h2>EXPERIENCE</h2>
-                        <p style={{ whiteSpace: "pre-line" }}>{resumeData.experience}</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <Suspense fallback={<div className="loading-state"><span className="spinner"></span>Loading Resume Studio...</div>}>
+              <ResumeStudio
+                resumeData={resumeData}
+                setResumeData={setResumeData}
+                user={user}
+                savedResumes={savedResumes}
+                saveResumeLoading={saveResumeLoading}
+                saveResumeSuccess={saveResumeSuccess}
+                onSaveResumeToDb={handleSaveResumeToDb}
+                onLoadResume={handleLoadResume}
+              />
+            </Suspense>
           )}
         </main>
       </div>
