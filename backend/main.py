@@ -472,6 +472,7 @@ async def match_jobs(
     resume: UploadFile = File(...),
     job_descriptions: str = Form(...)
 ):
+    """Compare an uploaded PDF resume against multiple job descriptions and rank matches by score."""
     if not resume.filename.lower().endswith(".pdf"):
         raise HTTPException(
             status_code=400,
@@ -574,6 +575,7 @@ async def generate_interview(
     resume: UploadFile = File(...),
     job_description: str = Form(...)
 ):
+    """Generate personalized technical and behavioral interview questions from a PDF resume and JD."""
     interview_text = ""
 
     try:
