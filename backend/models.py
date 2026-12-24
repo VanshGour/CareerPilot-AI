@@ -1,3 +1,5 @@
+"""SQLAlchemy ORM models for users, resumes, analyses, applications, and interview sessions."""
+
 from datetime import datetime
 from sqlalchemy import (
     Column,
