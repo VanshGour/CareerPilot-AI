@@ -1,3 +1,5 @@
+"""Pydantic request and response validation schemas for CareerPilot AI endpoints."""
+
 from datetime import datetime
 from typing import Optional, Any, List
 from pydantic import BaseModel, Field
