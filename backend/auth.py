@@ -1,3 +1,5 @@
+"""Authentication utilities for bcrypt password hashing and HS256 JWT verification."""
+
 import os
 from datetime import datetime, timedelta, timezone
 from typing import Optional
