@@ -1,3 +1,4 @@
+/** Pre-filled sample payloads for one-click AI module demonstrations. */
 export const SAMPLE_DATA = {
   bullet: "Developed user authentication and database models for a web portal, reducing page load latency by 35%.",
   role: "Full Stack Developer",
