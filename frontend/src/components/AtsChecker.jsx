@@ -1,5 +1,6 @@
 import { SAMPLE_DATA } from "../constants/sampleData";
 
+/** ATS Compatibility Audit view for scoring an uploaded resume PDF against a job specification. */
 export default function AtsChecker({
   file,
   atsJobDescription,
