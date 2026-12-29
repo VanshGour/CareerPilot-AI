@@ -1,5 +1,6 @@
 const PIPELINE_STAGES = ["All", "Wishlist", "Applied", "Screening", "Interview", "Offer", "Rejected"];
 
+/** Interactive Kanban pipeline view for tracking and updating job applications across stages. */
 export default function KanbanPipeline({
   applications,
   activeStageFilter,
