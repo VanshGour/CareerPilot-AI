@@ -1,5 +1,6 @@
 import { SAMPLE_DATA } from "../constants/sampleData";
 
+/** Interactive AI Mock Interview view generating tailored questions and evaluating candidate responses. */
 export default function InterviewSimulator({
   file,
   interviewJobDescription,
