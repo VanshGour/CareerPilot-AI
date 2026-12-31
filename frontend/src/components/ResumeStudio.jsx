@@ -6,6 +6,7 @@ const IconCheck = () => (
   </svg>
 );
 
+/** Resume Studio builder view supporting live editing, cloud persistence, and PDF export. */
 export default function ResumeStudio({
   resumeData,
   setResumeData,
